@@ -16,7 +16,7 @@
 
 ```kotlin
 dependencies {
-    implementation(platform("io.github.jamal-wia:paginator-bom:10.3.1"))
+    implementation(platform("io.github.jamal-wia:paginator-bom:10.4.0"))
 
     // Выберите стратегию (или обе, если в проекте нужны оба варианта)
     implementation("io.github.jamal-wia:paginator-offset")   // page-number ленты
@@ -168,6 +168,9 @@ private val paginator = mutablePaginator<Item>(capacity = 20) {
   [Capacity & Incomplete Pages](https://github.com/jamal-wia/Paginator/blob/master/docs/1.%20core-concepts.md#capacity--incomplete-pages)).
 - **`maxSize`** → стратегия кэша. Самый прямой аналог —
   `MostRecentPagingCache(maxSize = N страниц)`.
+  Если список листают в обе стороны, по смыслу к `maxSize` из Paging 3 ближе `NearestPagingCache(maxSize = N)`:
+  он держит N страниц, ближайших к только что загруженной, и вытесняет самую дальнюю, а не ту,
+  к которой дольше всего не обращались.
   Стратегии композируются оператором `+`, можно добавить TTL (`TimeLimitedPagingCache`) или окно
   вокруг видимой области (`ContextWindowPagingCache`). Деталей — в
   [docs/6. caching.md](https://github.com/jamal-wia/Paginator/blob/master/docs/6.%20caching.md).
@@ -592,7 +595,8 @@ ViewModel, репозиторий или use-case.
 1. Заменить `PagingSource.load` → `load { page -> LoadResult(api.fetch(page)) }`.
 2. Удалить `getRefreshKey`, `prevKey`/`nextKey`, ручной `try/catch`.
 3. Заменить `Pager(PagingConfig(...))` → `mutablePaginator<T>(capacity = …) { load { … } }`.
-4. Маппинг `maxSize` → `cache = MostRecentPagingCache(maxSize = …)`. Если был TTL/окно —
+4. Маппинг `maxSize` → `cache = MostRecentPagingCache(maxSize = …)` (при прокрутке в обе стороны —
+   `NearestPagingCache(maxSize = …)`). Если был TTL/окно —
    композировать через `+`.
 5. `pagingData.cachedIn(scope)` → удалить. Поле `paginator` живёт само.
 6. Добавить `paginator.release()` в `onCleared` (или `DisposableEffect` в Compose).
@@ -617,8 +621,8 @@ ViewModel, репозиторий или use-case.
 ## Ссылки
 
 - Репозиторий: [github.com/jamal-wia/Paginator](https://github.com/jamal-wia/Paginator)
-- Maven Central: `io.github.jamal-wia:paginator-offset:10.3.1` /
-  `paginator-cursor:10.3.1` (или через `paginator-bom`)
+- Maven Central: `io.github.jamal-wia:paginator-offset:10.4.0` /
+  `paginator-cursor:10.4.0` (или через `paginator-bom`)
 - Документация: [docs/](https://github.com/jamal-wia/Paginator/tree/master/docs)
 - Сравнение по фичам:
   [Paging 3 хорош. Пока вам не понадобится что-то ещё](Paging%203%20хорош.%20Пока%20вам%20не%20понадобится%20что-то%20ещё.md)

@@ -200,9 +200,32 @@ class CursorReactiveObserveRegressionTest {
         d.patch(5, "patched")
         bus.events.emit(CursorReactiveEvent.Updated(Item(5, "patched")))
         runCurrent()
+        assertEquals("patched", p.cache.peekStateOf("p1")!!.data[1].label) // applied into the Progress page
         d.gate!!.complete(Unit)
         refresh.join()
         assertEquals(d.db.value.map { it.label }, labels(p), "live update lost to the older refresh result")
+        job.cancel()
+    }
+
+    /** A Patched applied while refresh loads that page is not overwritten by the older refresh result. */
+    @Test
+    fun a_patch_during_refresh_survives_the_refresh_result() = runTest {
+        val d = Db(6)
+        val p = d.paginator(); p.start(2)
+        val bus = Bus()
+        val job = p.observe(this, bus, initialSync = InitialSyncPolicy.None)
+        runCurrent()
+        d.gate = CompletableDeferred(); d.gatedSelf = "p1"
+        val refresh = launch { p.refresh(listOf(p.cache.cursors[1])) }
+        runCurrent() // refresh read the db (old label) and waits
+        d.patch(5, "patched")
+        bus.events.emit(CursorReactiveEvent.Patched(5) { it.copy(label = "patched") })
+        runCurrent()
+        assertEquals("patched", p.cache.peekStateOf("p1")!!.data[1].label) // applied into the Progress page
+        d.gate!!.complete(Unit)
+        refresh.join()
+        assertEquals(d.db.value.map { it.label }, labels(p), "live patch lost to the older refresh result")
+        assertTrue(p.core.isDirty("p1"), "the patched page must be marked dirty")
         job.cancel()
     }
 

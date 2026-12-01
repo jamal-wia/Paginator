@@ -214,11 +214,14 @@ fun <K : Any, T, ID : Any> MutableCursorPaginator<K, T>.observe(
  *   multi-threaded dispatcher. A `Batch` / `Moved` is applied atomically in one critical section —
  *   its rollback can only undo its own changes. `refreshAll` (an `Invalidate`, or
  *   [UnknownItemPolicy.RefreshAll]) is requested during the critical section and run once after it.
+ *   The `transform` of a `Patched` runs inside this critical section, so it composes with other
+ *   events without losing updates — and must stay pure, fast and non-suspending.
  * - **Untracked.** The CRUD runs with the core in untracked mode: searching the pages for an
  *   identity and writing the result are not a use of the pages for LRU / TTL caches.
- * - **Refresh in flight.** An event that changes a page a `refresh` is still loading gives that
- *   page a fresh Success state, so the refresh's older result does not overwrite the event; the
- *   page is marked dirty, so the refreshed data still arrives on the next navigation.
+ * - **Refresh in flight.** An event (`Updated`, `Patched`, ...) that changes a page a `refresh` is
+ *   still loading gives that page a fresh Success state, so the refresh's older result does not
+ *   overwrite the event; the page is marked dirty, so the refreshed data still arrives on the
+ *   next navigation.
  * - **Resilient source.** A failing source (including a `CancellationException` of its own, e.g.
  *   `withTimeout`) is reported and re-subscribed with exponential backoff, followed by a
  *   `refreshAll` to reconcile what was missed. Only a source that completes normally ends the Job.
@@ -391,6 +394,26 @@ private class CursorReactiveBridge<K : Any, T, ID : Any>(
                     transform = { event.item },
                 )
                 if (replaced == 0) unknown()
+            }
+
+            is CursorReactiveEvent.Patched<*, *> -> {
+                // Patched is invariant in T while the interface is covariant, so the compiler
+                // cannot check the item type here; a mismatched emitter fails in `transform`
+                // and the error goes to `onError` (see the Patched KDoc).
+                @Suppress("UNCHECKED_CAST")
+                val patch = event as CursorReactiveEvent.Patched<T, ID>
+                val patched = updateWhere(
+                    predicate = { source.identity(it) == patch.identity },
+                    transform = { current ->
+                        val next = patch.transform(current)
+                        check(source.identity(next) == patch.identity) {
+                            "Patched: transform changed the identity " +
+                                    "${patch.identity} -> ${source.identity(next)}"
+                        }
+                        next
+                    },
+                )
+                if (patched == 0) unknown()
             }
 
             is CursorReactiveEvent.Removed<ID> -> {

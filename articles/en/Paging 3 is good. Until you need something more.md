@@ -201,7 +201,7 @@ KMP artifact:
 ```kotlin
 commonMain.dependencies {
   // Pin all Paginator artifacts together via the BOM
-  implementation(platform("io.github.jamal-wia:paginator-bom:10.3.1"))
+  implementation(platform("io.github.jamal-wia:paginator-bom:10.4.0"))
   // Pick the strategy you need; both build on paginator-core (pulled transitively)
   implementation("io.github.jamal-wia:paginator-offset")
   // implementation("io.github.jamal-wia:paginator-cursor")
@@ -258,7 +258,7 @@ pagination with all states. Or, when needed, plug in extras:
   Room as the single source of truth through a reactive source instead.*
 - Live database pages — `observePages(viewModelScope) { page -> dao.observeUsers(limit, offset) }` keeps one Room
   query per cached page, subscribed on load and dropped on eviction.
-- L1 eviction strategies — LRU, FIFO, TTL, sliding window, composable via the `+` operator.
+- L1 eviction strategies — LRU, FIFO, TTL, sliding window, nearest window (the pages closest to the one just loaded), composable via the `+` operator.
 - Transactions with rollback via `transaction { }`.
 - Dirty pages — silent background page refresh on next navigation.
 - Bookmarks and `jumpForward` / `jumpBack` with wraparound.
@@ -291,11 +291,11 @@ simple cases.
 
 If pagination is a regular part of your work, give it a try. The repository is active,
 on [Maven Central](https://central.sonatype.com/artifact/io.github.jamal-wia/paginator-core),
-mature (current version 10.3.1), and covered with documentation. Feedback and stars help.
+mature (current version 10.4.0), and covered with documentation. Feedback and stars help.
 
 - **GitHub:** [github.com/jamal-wia/Paginator](https://github.com/jamal-wia/Paginator)
-- **Maven Central:** `io.github.jamal-wia:paginator-offset:10.3.1` /
-  `paginator-cursor:10.3.1` (or via the `paginator-bom`)
+- **Maven Central:** `io.github.jamal-wia:paginator-offset:10.4.0` /
+  `paginator-cursor:10.4.0` (or via the `paginator-bom`)
 - **Telegram community:** [t.me/+0eeAM-EJpqgwNGZi](https://t.me/+0eeAM-EJpqgwNGZi)
 - **Documentation:** by section in [docs/](https://github.com/jamal-wia/Paginator/tree/master/docs)
 

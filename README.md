@@ -122,7 +122,7 @@ use — the BOM keeps the suite aligned on your classpath:
 ```kotlin
 dependencies {
   // Pin all Paginator artifacts together. Latest version: see the Maven Central badge above.
-  implementation(platform("io.github.jamal-wia:paginator-bom:10.3.1"))
+  implementation(platform("io.github.jamal-wia:paginator-bom:10.4.0"))
 
   // Pick exactly one paginator strategy (or both, if your app needs both)
   implementation("io.github.jamal-wia:paginator-offset")   // page-number paginator
@@ -152,7 +152,7 @@ metadata. The `paginator-compose-*` modules go in the shared Compose source set;
 > ```kotlin
 > // top-level dependencies {} block — NOT inside kotlin { sourceSets { } }
 > dependencies {
->     commonMainImplementation(platform("io.github.jamal-wia:paginator-bom:10.3.1"))
+>     commonMainImplementation(platform("io.github.jamal-wia:paginator-bom:10.4.0"))
 > }
 >
 > // inside kotlin { sourceSets { commonMain.dependencies { } } } — no version needed
@@ -421,7 +421,8 @@ differs only in **how pages are addressed**. Read the full guide at
 - **Page caching** -- loaded pages are cached in a sorted map for instant access
 - **Cache eviction strategies** -- pluggable eviction via decorator subclasses of `PagingCore`:
   `MostRecentPagingCache` (LRU), `QueuedPagingCache` (FIFO), `TimeLimitedPagingCache` (TTL),
-  and `ContextWindowPagingCache` (evicts outside context). Eviction listener callback for reacting
+  `ContextWindowPagingCache` (evicts outside context) and `NearestPagingCache` (keeps a bounded
+  window of the pages nearest to the page just loaded). Eviction listener callback for reacting
   to
   page removal
 - **Live database pages** -- `observePages(viewModelScope) { page -> dao.observeUsers(limit, offset) }` keeps
@@ -547,7 +548,7 @@ Detailed documentation lives in the [`docs/`](docs/) directory:
 5. [**State Serialization**](docs/5.%20serialization.md) — saving & restoring paginator state via
   `kotlinx.serialization`, surviving process death
 6. [**Caching**](docs/6.%20caching.md) — eviction strategies (MostRecent, Queued, TimeLimited,
-   ContextWindow),
+   ContextWindow, Nearest),
    composing
    strategies, persistent L2 cache (deprecated since 10.3.0)
 7. [**Prefetch**](docs/7.%20prefetch.md) — auto-pagination on scroll with
